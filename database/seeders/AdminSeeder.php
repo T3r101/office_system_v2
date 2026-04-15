@@ -19,11 +19,22 @@ class AdminSeeder extends Seeder
                 'name' => 'CTO Admin',
                 'password' => Hash::make('password123'),
                 'role' => 'admin',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'admin@gmail.com'],
+            [
+                'name' => 'Admin',
+                'password' => Hash::make('admin123'),
+                'role' => 'admin',
+                'is_active' => true,
                 'email_verified_at' => now(),
             ]
         );
         
-        echo "CTO Admin created/updated! Login: admin@system.com / password123\n";
+        echo "CTO Admin (admin@system.com / password123) and Admin (admin@gmail.com / admin123) created/updated!\n";
     }
 }
-
