@@ -21,6 +21,10 @@ class AccountController extends Controller
 
     public function store(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access');
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users|max:255',
@@ -43,13 +47,22 @@ class AccountController extends Controller
 
     public function toggleActive(User $user)
     {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access');
+        }
+
         $user->update(['is_active' => !$user->is_active]);
         return back()->with('success', 'Status updated.');
     }
 
     public function destroy(User $user)
     {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access');
+        }
+
         $user->delete();
         return back()->with('success', 'Account deleted.');
     }
 }
+

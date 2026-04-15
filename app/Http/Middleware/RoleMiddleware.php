@@ -16,7 +16,7 @@ class RoleMiddleware
     public function handle(Request $request, Closure $next, $role): Response
     {
         if (!auth()->check() || auth()->user()->role !== $role) {
-            abort(403, 'Access denied. Admin only.');
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access');
         }
 
         return $next($request);
