@@ -14,6 +14,11 @@ export default {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },
+            colors: {
+                primary: '#10B981', // Emerald 500 (Mint Green)
+                'primary-dark': '#059669', // Emerald 600
+                'primary-light': '#D1FAE5', // Emerald 100
+            },
         },
     },
 

@@ -2,18 +2,51 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Record;
+use App\Models\CheckTransaction;
 use Illuminate\Http\Request;
 
 class TransactionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('transactions.index');
+        // Secondary safety check
+        if (auth()->user()->role !== 'admin') {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $query = CheckTransaction::query();
+
+        // Multi-field search implementation
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('check_no', 'like', "%{$search}%")
+                  ->orWhere('payee_name', 'like', "%{$search}%")
+                  ->orWhere('nature_of_payment', 'like', "%{$search}%")
+                  ->orWhere('office', 'like', "%{$search}%")
+                  ->orWhere('amount', 'like', "%{$search}%")
+                  ->orWhere('date', 'like', "%{$search}%");
+            });
+        }
+
+        $transactions = $query->latest('date')->paginate(15)->withQueryString();
+        $totalAmount = CheckTransaction::sum('amount');
+
+        return view('transactions.index', compact('transactions', 'totalAmount'));
+    }
+
+    public function create()
+    {
+        return view('transactions.create');
     }
 
     public function store(Request $request)
     {
+        // Secondary safety check
+        if (auth()->user()->role !== 'admin') {
+            abort(403, 'Unauthorized action.');
+        }
+
         $validated = $request->validate([
             'check_no' => 'required|string|max:100|unique:check_transactions,check_no',
             'nature_of_payment' => 'required|string|max:255',
@@ -26,34 +59,53 @@ class TransactionController extends Controller
             'payee_name' => 'required|string|max:255'
         ]);
 
-        $transaction = \App\Models\CheckTransaction::create(array_merge($validated, [
+        $transaction = CheckTransaction::create(array_merge($validated, [
             'user_id' => auth()->id()
         ]));
 
-        if ($request->wantsJson()) {
+        if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Check transaction saved!',
+                'message' => 'Transaction added successfully!',
                 'transaction' => $transaction
             ]);
         }
 
-        return redirect()->route('transactions.index')->with('success', 'Transaction saved!');
+        return redirect()->route('admin.transactions.index')->with('success', 'Transaction added successfully!');
     }
 
-public function fetch(Request $request)
+    public function edit($id)
     {
-        $query = \App\Models\CheckTransaction::where('user_id', auth()->id())
-            ->orderBy('date', 'desc')
-            ->limit(50);
+        $transaction = CheckTransaction::findOrFail($id);
+        return view('transactions.edit', compact('transaction'));
+    }
 
-        if ($request->q) {
-            $query->where('name', 'like', '%' . $request->q . '%');
-        }
+    public function update(Request $request, $id)
+    {
+        $transaction = CheckTransaction::findOrFail($id);
 
-        $transactions = $query->get();
+        $validated = $request->validate([
+            'check_no' => 'required|string|max:100|unique:check_transactions,check_no,' . $id,
+            'nature_of_payment' => 'required|string|max:255',
+            'specific_fund' => 'required|in:GENERAL FUND PROPER,TRUST FUND,OTHER',
+            'amount' => 'required|numeric|min:0.01',
+            'date' => 'required|date',
+            'office' => 'required|string|max:255',
+            'account_code' => 'required|string|max:100',
+            'fund_type' => 'required|in:CURRENT,PRIOR',
+            'payee_name' => 'required|string|max:255'
+        ]);
 
-        return response()->json($transactions);
+        $transaction->update($validated);
+
+        return redirect()->route('admin.transactions.index')->with('success', 'Transaction updated successfully!');
+    }
+
+    public function destroy($id)
+    {
+        $transaction = CheckTransaction::findOrFail($id);
+        $transaction->delete();
+
+        return redirect()->route('admin.transactions.index')->with('success', 'Transaction deleted successfully!');
     }
 }
-

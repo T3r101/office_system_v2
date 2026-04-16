@@ -10,12 +10,14 @@
                 <h1 class="text-4xl font-bold text-gray-900">Transactions List</h1>
                 <p class="text-xl text-gray-600 mt-2">All your transactions</p>
             </div>
+            @if(auth()->user()->role === 'admin')
             <a href="{{ route('transactions.index') }}" class="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-2xl shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all">
                 <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                 </svg>
-                New Transaction
+                Transaction
             </a>
+            @endif
         </div>
     </div>
 
@@ -38,7 +40,9 @@
                         <th class="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Nature</th>
                         <th class="px-6 py-5 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Amount</th>
                         <th class="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Office</th>
-                        <th class="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @if(auth()->user()->role === 'admin')
+                            <th class="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody id="transactionsListBody">
@@ -53,6 +57,8 @@
 </div>
 
 <script>
+const IS_ADMIN = {{ auth()->user()->role === 'admin' ? 'true' : 'false' }};
+
 document.addEventListener('DOMContentLoaded', function() {
     loadTransactionsList();
     
@@ -87,6 +93,7 @@ async function loadTransactionsList() {
                     <span class="text-xl font-bold text-emerald-600">₱${parseFloat(transaction.amount).toLocaleString('en-PH', {minimumFractionDigits: 2})}</span>
                 </td>
                 <td class="px-6 py-5 whitespace-nowrap text-sm text-gray-900">${transaction.office}</td>
+                ${IS_ADMIN ? `
                 <td class="px-6 py-5 whitespace-nowrap text-sm font-medium">
                     <div class="flex items-center gap-2">
                         <button onclick="editTransaction(${transaction.id})" class="text-emerald-600 hover:text-emerald-900">
@@ -101,6 +108,7 @@ async function loadTransactionsList() {
                         </button>
                     </div>
                 </td>
+                ` : ''}
             </tr>
         `).join('') || `
             <tr>
@@ -131,6 +139,32 @@ function debounce(func, wait) {
         clearTimeout(timeout);
         timeout = setTimeout(func, wait);
     };
+}
+
+function editTransaction(id) {
+    window.location.href = `/admin/transactions/${id}/edit`;
+}
+
+async function deleteTransaction(id) {
+    if (!confirm('Are you sure you want to delete this transaction?')) return;
+    
+    try {
+        const response = await fetch(`/admin/transactions/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            }
+        });
+        const data = await response.json();
+        if (data.success) {
+            loadTransactionsList();
+        } else {
+            alert(data.message || 'Error deleting transaction');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
 }
 </script>
 @endsection

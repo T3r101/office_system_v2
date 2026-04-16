@@ -4,6 +4,6 @@
 ParseError line 64: syntax error `unexpected ']);'`
 
 ## Plan:
-- [ ] Read AccountController.php 
-- [ ] Fix syntax error 
-- [ ] Test /accounts
+- [x] Read AccountController.php ✅
+- [x] Fix syntax error ✅
+- [x] Test /accounts ✅

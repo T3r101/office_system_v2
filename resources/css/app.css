@@ -5,9 +5,60 @@
 .gradient-border {
     border: 2px solid;
     border-image-slice: 1;
-    border-image-source: linear-gradient(to right, #4c51bf, #6b46c1);
+    border-image-source: linear-gradient(to right, #10B981, #059669);
 }
 
 .btn-gradient {
-    background: linear-gradient(to right, #4c51bf, #6b46c1);
+    background: linear-gradient(to right, #10B981, #059669);
+}
+
+/* Global UI Classes */
+.btn-primary {
+    @apply bg-primary text-white px-4 py-2 rounded-md font-medium transition-colors duration-200 hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2;
+}
+
+/* Navigation & Headers */
+.nav-link-active {
+    @apply border-b-2 border-primary text-gray-900 font-semibold;
+}
+
+.sidebar-item-active {
+    @apply bg-primary-light text-primary border-r-4 border-primary;
+}
+
+.section-heading {
+    @apply text-xl font-bold text-primary mb-4;
+}
+
+/* Form Consistency */
+.input-focus-blue {
+    @apply focus:border-primary focus:ring-primary;
+}
+
+.alert-success {
+    @apply bg-primary-light border-l-4 border-primary text-emerald-800 p-4 mb-4;
+}
+
+.alert-error {
+    @apply bg-red-100 border-l-4 border-red-600 text-red-700 p-4 mb-4;
+}
+
+/* Logout: Strictly Red */
+.btn-logout {
+    @apply bg-red-600 text-white px-4 py-2 rounded-md font-medium transition-colors duration-200 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2;
+}
+
+/* Mint Green Pill Buttons */
+.btn-mint {
+    @apply px-6 py-2 rounded-full font-semibold text-sm uppercase tracking-wider transition-all duration-200;
+    background-color: #83E8BB;
+    color: #004D40;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    border: none;
+    cursor: pointer;
+}
+
+.btn-mint:hover {
+    @apply shadow-md transform -translate-y-0.5;
+    filter: brightness(1.05);
 }

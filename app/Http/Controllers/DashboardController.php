@@ -28,7 +28,7 @@ class DashboardController extends Controller
         $totalAmount = $recordStats->total_amount ?? 0;
         $thisMonthTotal = $recordStats->this_month_total ?? 0;
 
-        $totalUploads = Upload::where('user_id', $userId)->count('id');
+
 
         // Deposits total
         $totalDeposits = Deposit::where('user_id', $userId)->sum('amount');
@@ -77,7 +77,7 @@ class DashboardController extends Controller
             'totalRecords',
             'totalAmount',
             'thisMonthTotal',
-            'totalUploads',
+
             'totalDeposits',
             'incomeTotal',
             'expenseTotal',

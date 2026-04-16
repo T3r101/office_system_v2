@@ -10,12 +10,20 @@ class AccountController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access');
+        }
+
         $users = User::withCount('records')->latest()->paginate(15);
         return view('accounts.index', compact('users'));
     }
 
     public function create()
     {
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access');
+        }
+
         return view('accounts.create');
     }
 
@@ -65,4 +73,3 @@ class AccountController extends Controller
         return back()->with('success', 'Account deleted.');
     }
 }
-

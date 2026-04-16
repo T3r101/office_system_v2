@@ -18,13 +18,22 @@ Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'ind
 
 
 Route::middleware('auth')->group(function () {
-    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::resource('users', \App\Http\Controllers\Admin\UserController::class)->only(['index', 'edit', 'update']);
+    Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+        // Access Control Routes
+        Route::get('/access-control', [\App\Http\Controllers\Admin\AccessControlController::class, 'index'])->name('access-control.index');
+        Route::put('/access-control/{user}/role', [\App\Http\Controllers\Admin\AccessControlController::class, 'updateRole'])->name('access-control.update-role');
+
         Route::post('users/{user}/toggle-status', [\App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
+        
+        // Enhanced Transaction Management
+        Route::resource('transactions', \App\Http\Controllers\TransactionController::class);
+        Route::post('transactions/{transaction}/soft-delete', [\App\Http\Controllers\TransactionController::class, 'softDelete'])->name('transactions.soft-delete');
+        
+        Route::resource('deposits', \App\Http\Controllers\DepositController::class)->only(['edit', 'update', 'destroy']);
     });
 
 
-    Route::middleware(['role:admin'])->prefix('accounts')->name('accounts.')->group(function () {
+    Route::middleware(['auth', 'admin'])->prefix('accounts')->name('accounts.')->group(function () {
         Route::get('/', [\App\Http\Controllers\AccountController::class, 'index'])->name('index');
         Route::get('/create', [\App\Http\Controllers\AccountController::class, 'create'])->name('create');
         Route::post('/', [\App\Http\Controllers\AccountController::class, 'store'])->name('store');
@@ -43,7 +52,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/import', [ImportController::class, 'store'])->name('import.store');
 
 // User records (limited)
-Route::middleware('role:admin')->resource('admin.records', RecordController::class)->only(['edit', 'update']);
+Route::middleware('admin')->resource('admin.records', RecordController::class)->only(['edit', 'update']);
 Route::resource('records', RecordController::class)->only(['index', 'create', 'store', 'destroy']);
 
 Route::middleware('auth')->group(function () {
@@ -57,9 +66,8 @@ Route::middleware('auth')->group(function () {
 Route::get('/transactions', [\App\Http\Controllers\TransactionController::class, 'index'])->name('transactions.index');
 Route::post('/transactions/store', [\App\Http\Controllers\TransactionController::class, 'store'])->name('transactions.store');
 Route::get('/transactions/list', [\App\Http\Controllers\TransactionController::class, 'fetchTransactions'])->name('transactions.fetch');
-Route::get('/deposits', [\App\Http\Controllers\DepositController::class, 'index'])->name('deposits.index');
-Route::post('/deposits/store', [\App\Http\Controllers\DepositController::class, 'store'])->name('deposits.store');
-Route::get('/deposits/list', [\App\Http\Controllers\DepositController::class, 'fetchDeposits'])->name('deposits.fetch');
+Route::resource('deposits', \App\Http\Controllers\DepositController::class)->only(['index', 'store']);
+Route::get('/deposits/fetch', [\App\Http\Controllers\DepositController::class, 'fetchDeposits'])->name('deposits.fetch');
 
 
 

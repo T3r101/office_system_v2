@@ -128,6 +128,9 @@
                         <th class="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Office</th>
                         <th class="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Account Code</th>
                         <th class="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Fund</th>
+                        @if(auth()->user()->role === 'admin')
+                            <th class="px-6 py-5 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody id="chequesTableBody" class="divide-y divide-gray-200">
@@ -161,6 +164,8 @@
 </div>
 
 <script>
+const IS_ADMIN = {{ auth()->user()->role === 'admin' ? 'true' : 'false' }};
+
 document.addEventListener('DOMContentLoaded', function() {
     loadCheques();
 
@@ -179,6 +184,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 method: 'POST',
                 body: formData,
                 headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 }
@@ -208,6 +214,11 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 async function loadCheques(search = '') {
+    const tbody = document.getElementById('chequesTableBody');
+    if (!tbody) return;
+
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-10">Loading...</td></tr>';
+
     const url = search 
         ? `{{ route('cheques.search', '') }}?q=${encodeURIComponent(search)}`
         : '{{ route('cheques.fetch') }}';
@@ -215,11 +226,10 @@ async function loadCheques(search = '') {
     try {
         const response = await fetch(url);
         const cheques = await response.json();
-
-        const tbody = document.getElementById('chequesTableBody');
+        
+        const data = Array.isArray(cheques) ? cheques : (cheques.data || []);
         tbody.innerHTML = '';
-
-        cheques.forEach(cheque => {
+        data.forEach(cheque => {
             const row = document.createElement('tr');
             row.className = 'hover:bg-gray-50 transition-colors';
             row.innerHTML = `
@@ -237,11 +247,23 @@ async function loadCheques(search = '') {
                 <td class="px-6 py-5 whitespace-nowrap">
                     <span class="inline-flex px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">${cheque.specific_fund}</span>
                 </td>
+                ${IS_ADMIN ? `
+                <td class="px-6 py-5 whitespace-nowrap text-sm font-medium text-center">
+                    <div class="flex items-center justify-center gap-3">
+                        <a href="/admin/transactions/${cheque.id}/edit" class="text-emerald-600 hover:text-emerald-900 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </a>
+                        <button onclick="deleteCheque(${cheque.id})" class="text-red-600 hover:text-red-900 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </td>
+                ` : ''}
             `;
             tbody.appendChild(row);
         });
 
-        if (cheques.length === 0) {
+        if (data.length === 0) {
             tbody.innerHTML = `
                 <tr>
                     <td colspan="8" class="px-6 py-20 text-center text-gray-500">
@@ -256,6 +278,29 @@ async function loadCheques(search = '') {
         }
     } catch (error) {
         console.error('Error loading cheques:', error);
+    }
+}
+
+async function deleteCheque(id) {
+    if (!confirm('Are you sure you want to delete this record?')) return;
+    
+    try {
+        const response = await fetch(`/admin/transactions/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json'
+            }
+        });
+        const data = await response.json();
+        if (data.success) {
+            showMessage('Deleted successfully', 'success');
+            loadCheques();
+        } else {
+            showMessage(data.message || 'Delete failed', 'error');
+        }
+    } catch (error) {
+        showMessage('Network error', 'error');
     }
 }
 
@@ -305,4 +350,3 @@ function closeMultipleModal() {
 }
 </script>
 @endsection
-
